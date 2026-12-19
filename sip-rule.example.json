@@ -1,0 +1,6 @@
+{
+  "name": "Isolated inbound QA",
+  "trunkIds": ["REPLACE_WITH_TEST_TRUNK_ID"],
+  "rule": {"dispatchRuleIndividual": {"roomPrefix": "qa-inbound-"}},
+  "roomConfig": {"agents": [{"agentName": "qa-realtime"}]}
+}

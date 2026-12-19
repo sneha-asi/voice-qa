@@ -1,0 +1,74 @@
+# Run docker compose up --build and open http://127.0.0.1:8080/costs
+# The sample suite is self-contained. Place provider keys in a root .env for live tests.
+services:
+  qa:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8001"
+    volumes:
+      - qa-data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/ready',timeout=3)"]
+      interval: 4s
+      timeout: 4s
+      retries: 30
+    environment: &settings
+      APP_ENV: "${APP_ENV:-development}"
+      QA_API_KEY:
+      QA_WORKSPACE_PASSWORD:
+      DATABASE_URL: sqlite+aiosqlite:////app/data/qa.sqlite3
+      QA_RATES_PATH: /app/data/qa-rates.json
+      RECORDING_OUTPUT_DIR: /app/data/audio
+      CORS_ALLOWED_ORIGINS: http://127.0.0.1:8080,http://localhost:8080
+      OPENAI_API_KEY:
+      ANTHROPIC_API_KEY:
+      SARVAM_API_KEY:
+      QA_AGENT_URL:
+      QA_AGENT_NAME:
+      QA_AGENT_PROMPT:
+      QA_AGENT_OPENING:
+      QA_AGENT_TOKEN:
+      AGENT_SPEAKER:
+      CALLER_SPEAKER:
+      DEEPGRAM_API_KEY:
+      QA_CHAT_MODEL:
+      QA_VOICE:
+      QA_CALLER_VOICE:
+      QA_TOOL_URL:
+      QA_TOOL_TOKEN:
+      QA_TOOL_REVISION:
+      QA_SIP_REVISION:
+      QA_SIP_TRUNK_ID:
+      LIVEKIT_URL:
+      LIVEKIT_API_KEY:
+      LIVEKIT_API_SECRET:
+      PROVIDER_API_BASE_URL:
+      PROVIDER_API_KEY:
+      PROVIDER_WORKSPACE_ID:
+      PROVIDER_CALL_URL:
+      PROVIDER_TOOLS_BASE_URL:
+      WEAVIATE_URL:
+      WEAVIATE_API_KEY:
+  worker:
+    build: .
+    environment:
+      <<: *settings
+      QA_API_KEY: ""
+      QA_WORKSPACE_PASSWORD: ""
+    depends_on:
+      qa:
+        condition: service_healthy
+    volumes:
+      - qa-data:/app/data
+    command:
+      - sh
+      - -ec
+      - |
+        if [ -z "$$LIVEKIT_URL" ] || [ -z "$$LIVEKIT_API_KEY" ] || [ -z "$$LIVEKIT_API_SECRET" ] || [ -z "$$DEEPGRAM_API_KEY" ]; then
+          echo 'Live audio is disabled. Set the room and speech credentials in .env.'
+          exit 0
+        fi
+        exec python -m api.integrations.realtime.worker start
+    restart: "on-failure:3"
+volumes:
+  qa-data:

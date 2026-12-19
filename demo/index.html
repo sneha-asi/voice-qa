@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Voice QA · Call studio</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="frame nav">
+        <div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <strong>Voice QA</strong><span class="slash">/</span><span>Call studio</span>
+        <div class="spacer"></div>
+        <button id="compare" class="primary">Compare recovery</button
+        ><button id="past">Task costs</button><span class="pill" id="mode">Local</span>
+      </div>
+    </header>
+    <main class="frame">
+      <div class="heading">
+        <div>
+          <h1>Test a voice agent</h1>
+          <p id="intro">Follow the conversation, tool calls and estimated task cost.</p>
+        </div>
+        <div class="actions">
+          <button id="suite">Run 5 tests</button><button id="audio" aria-pressed="true">Voice on</button
+          ><button id="rates">Edit rates</button>
+        </div>
+      </div>
+      <form id="controls" class="panel">
+        <label>Agent<select id="agent" required></select></label>
+        <label>Scenario<select id="scenario" required></select></label>
+        <label>Build<input id="build" value="v1" maxlength="64" required /></label>
+        <label
+          >Failure impact<select id="impact">
+            <option value="auto">From outcome</option>
+            <option value="handoff">Handoff</option>
+            <option value="callback">Callback</option>
+            <option value="lost_booking">Lost booking</option>
+            <option value="none">No extra cost</option>
+          </select></label
+        >
+        <button class="primary" id="start" disabled>Start call</button>
+      </form>
+      <label class="retry-option"
+        ><input type="checkbox" id="retryOnce" />Retry a simulated timeout once before asking the
+        caller</label
+      >
+      <p role="alert" id="error" hidden></p>
+      <section class="columns">
+        <div class="left">
+          <article class="panel transcript">
+            <div class="top">
+              <h2>Conversation</h2>
+              <span class="state" id="state">Ready</span>
+            </div>
+            <div id="feed" role="log" aria-live="polite"></div>
+            <div id="manual" hidden>
+              <div id="hint"></div>
+              <form id="speak">
+                <input
+                  id="message"
+                  placeholder="Type a reply"
+                  maxlength="600"
+                  aria-label="Your reply"
+                  required
+                /><button id="mic" type="button" hidden>Speak</button
+                ><button class="primary" id="send">Send</button>
+              </form>
+              <small id="notice"></small>
+            </div>
+            <div class="bottom">
+              <span id="count">0 turns</span>
+              <div class="spacer"></div>
+              <button id="pause" hidden>Pause</button><button id="end" hidden>End call</button
+              ><button id="save" hidden>Export JSON ↓</button>
+            </div>
+          </article>
+          <div class="panel detail" id="impactCard">
+            <h2>Where the money went</h2>
+            <div class="facts">
+              <div>Agent spend<strong id="base">$0.0000</strong></div>
+              <div>Of which wasted<strong id="wasted">$0.0000</strong></div>
+              <div>Failure impact<strong id="penalty">$0.0000</strong></div>
+            </div>
+            <p id="evidence"></p>
+          </div>
+        </div>
+        <aside>
+          <div class="total">
+            <div class="overline">Estimated task cost <span>USD</span></div>
+            <div id="amount">$0.0000</div>
+            <div id="wave" aria-hidden="true"></div>
+            <div id="outcome">Waiting for the first turn</div>
+          </div>
+          <div class="panel detail">
+            <h2>Cost breakdown</h2>
+            <div id="ledger"></div>
+            <p id="assumptions"></p>
+          </div>
+          <div class="panel detail">
+            <h2>Task check</h2>
+            <p id="goal"></p>
+            <div id="verdict"></div>
+          </div>
+        </aside>
+      </section>
+      <p class="foot" id="foot"></p>
+    </main>
+    <dialog id="comparison" aria-labelledby="compareTitle">
+      <div class="top">
+        <h2 id="compareTitle">Recovery tests</h2>
+        <select aria-label="Test task" id="compareTask">
+          <option value="1">Issue refund</option>
+          <option value="0">Reschedule appointment</option>
+          <option value="2">Change delivery window</option>
+        </select>
+        <div class="spacer"></div>
+        <button id="exportPair">Export JSON</button><button class="close">Close</button>
+      </div>
+      <p id="compareIntro"></p>
+      <section id="compareSummary" aria-live="polite"></section>
+      <div class="paired">
+        <div id="pairedCases" aria-label="Select a test"></div>
+        <div id="pairDetails" aria-live="polite"></div>
+      </div>
+    </dialog>
+    <dialog id="pricing">
+      <form method="dialog" id="pricingForm">
+        <h2>Illustrative rates</h2>
+        <p>
+          USD for future tests. Each call retains its original rates. Local agents use rules and a
+          simulated phone line.
+        </p>
+        <div id="fields"></div>
+        <p role="alert" id="rateError"></p>
+        <div class="actions">
+          <button type="button" class="close">Cancel</button><button class="primary">Apply rates</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="history">
+      <div class="top">
+        <h2>Cost per successful task</h2>
+        <button class="close">Close</button>
+      </div>
+      <p id="summary"></p>
+      <div id="comparisons"></div>
+      <h2>Call history</h2>
+      <div id="records"></div>
+    </dialog>
+    <script src="samples.js"></script>
+    <script src="console.js"></script>
+  </body>
+</html>

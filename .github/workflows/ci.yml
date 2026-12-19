@@ -1,0 +1,83 @@
+name: Voice QA checks
+"on": [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  console:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ['3.10', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python scripts/doctor.py
+      - run: python -B -m unittest discover -p 'test_*.py'
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+        env:
+          VITE_LOCAL_DEMO: 'true'
+
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DATABASE_URL: sqlite+aiosqlite:///./ci.sqlite3
+      APP_ENV: development
+      PYTHONPATH: src
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg libsndfile1 libportaudio2
+      - run: python -m pip install . pytest==8.4.2 pytest-asyncio==0.23.8 pytest-mock==3.15.1
+      - run: python -m pip check
+      - run: python -m alembic upgrade head
+      - run: python -m pytest -q
+
+  full-stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/doctor.py --full
+      - run: docker compose up --build -d --wait --wait-timeout 150 qa
+      - run: curl --fail --silent --show-error http://127.0.0.1:8080/costs > /dev/null
+      - run: python scripts/smoke.py
+      - run: docker compose down
+        if: always()
